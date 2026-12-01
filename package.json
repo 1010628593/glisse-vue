@@ -1,0 +1,79 @@
+{
+  "name": "glisse-vue",
+  "version": "0.1.0",
+  "description": "A Vue 3 port of Glisse, a faithful implementation of Apple's Liquid Glass for the web.",
+  "keywords": [
+    "vue",
+    "vue3",
+    "glisse",
+    "liquid glass",
+    "glass",
+    "ui",
+    "components",
+    "tab bar",
+    "segmented control",
+    "switch",
+    "slider",
+    "menu"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/1010628593/glisse-vue.git"
+  },
+  "homepage": "https://github.com/1010628593/glisse-vue#readme",
+  "bugs": {
+    "url": "https://github.com/1010628593/glisse-vue/issues"
+  },
+  "author": "Kelvin Zhang <me@kelvinzhang.ca> (original Glisse)",
+  "type": "module",
+  "sideEffects": [
+    "*.css",
+    "./dist/glisse-vue.js",
+    "./dist/styles.css"
+  ],
+  "main": "./dist/glisse-vue.js",
+  "module": "./dist/glisse-vue.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/glisse-vue.js"
+    },
+    "./styles.css": "./dist/styles.css"
+  },
+  "files": [
+    "dist"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "vite build && cp src/styles.css dist/styles.css",
+    "dev": "vite --config demo/vite.config.ts",
+    "typecheck": "vue-tsc --noEmit",
+    "test": "vitest run",
+    "prepublishOnly": "npm test && npm run build"
+  },
+  "peerDependencies": {
+    "vue": "^3.5.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^5.2.0",
+    "@vitejs/plugin-vue": "^6.0.1",
+    "@vitejs/plugin-vue-jsx": "^5.1.1",
+    "@vue/test-utils": "^2.4.6",
+    "glisse": "^1.0.1",
+    "jsdom": "^26.1.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "typescript": "^5.9.3",
+    "vite": "^7.2.2",
+    "vite-plugin-dts": "^4.5.4",
+    "vitest": "^3.2.4",
+    "vue": "^3.5.25",
+    "vue-tsc": "^3.1.8"
+  }
+}
