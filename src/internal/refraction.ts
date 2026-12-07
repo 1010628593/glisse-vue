@@ -1,6 +1,21 @@
 import { onMounted, onScopeDispose, onUpdated, toValue, watch, type MaybeRefOrGetter, type Ref } from "vue";
 
-import { createLens, distance, fitBackdropLens, onPress, shapeOf, unseen, whenCalm, whenIdle, type Lens, type LensOptions, type Shape } from "./lens";
+import {
+  createLens,
+  edgeOf,
+  fitBackdropLens,
+  flat,
+  onPress,
+  REFRACTION,
+  shapeOf,
+  unseen,
+  whenCalm,
+  whenIdle,
+  type Edge,
+  type Lens,
+  type LensOptions,
+  type Shape,
+} from "./lens";
 import { createDrawnLens, drawsLens } from "./drawn";
 import { createOpticLens, drawsWhole } from "./optics";
 import { container, svg } from "./svg";
@@ -49,7 +64,7 @@ type Colour = readonly [number, number, number, number];
 
 /** The rim's light, white, over its edge line, at `density` pixels to the px. */
 export function rimMap(
-  { width, height, radius }: Shape,
+  { width, height, radius, exponent = 2 }: Shape,
   shine: number,
   density: number,
   edge: Colour = [0, 0, 0, 0],
@@ -61,6 +76,7 @@ export function rimMap(
   const halfHeight = height / 2;
   const corner = clamp(radius, 0, Math.min(halfWidth, halfHeight));
   const half = 0.5 / density;
+  const at: Edge = { distance: 0, x: 0, y: 0 };
   // The rim is a band along the edge, and the map is asked for as its glass
   // is first seen: the middle of each row, further in than the band, is
   // passed over unmeasured. Clear of the corners' arcs a point is as deep as
@@ -75,19 +91,12 @@ export function rimMap(
     for (let column = 0; column < columns; column++) {
       if (column === from && to > from) column = to;
       const x = ((column + 0.5) / columns) * width - halfWidth;
-      const depth = -distance(x, y, halfWidth, halfHeight, corner);
+      edgeOf(x, y, halfWidth, halfHeight, corner, exponent, at);
+      const depth = -at.distance;
       if (depth < -half || depth > 2 * RIM_WIDTH) continue;
       // The nearest edge's outward normal.
-      const qx = Math.abs(x) - halfWidth + corner;
-      const qy = Math.abs(y) - halfHeight + corner;
-      let nx = 0;
-      let ny = 0;
-      if (qx > 0 && qy > 0) {
-        const length = Math.hypot(qx, qy);
-        nx = (Math.sign(x) * qx) / length;
-        ny = (Math.sign(y) * qy) / length;
-      } else if (qx > qy) nx = Math.sign(x);
-      else ny = Math.sign(y);
+      const nx = Math.sign(x) * at.x;
+      const ny = Math.sign(y) * at.y;
       // 1 along the lit sides, √2 on the corners they meet at, 0 on the others.
       const facing = Math.abs(nx + ny);
       const along = Math.max(0, depth) / (RIM_WIDTH * Math.sqrt(Math.max(1, facing)));
@@ -132,7 +141,7 @@ const GLOW_REACH = 7;
 
 /** The light of a rim lit along its top and bottom, white, at `density` pixels to the px. */
 export function alongRimMap(
-  { width, height, radius }: Shape,
+  { width, height, radius, exponent = 2 }: Shape,
   shine: number,
   density: number,
 ): { columns: number; rows: number; data: Uint8ClampedArray } {
@@ -143,6 +152,7 @@ export function alongRimMap(
   const halfHeight = height / 2;
   const corner = clamp(radius, 0, Math.min(halfWidth, halfHeight));
   const half = 0.5 / density;
+  const at: Edge = { distance: 0, x: 0, y: 0 };
   // The light lies along the top and the bottom, and the map is asked for as
   // its glass is first seen: the rows between, further in than the light
   // reaches, are passed over unmeasured.
@@ -152,13 +162,12 @@ export function alongRimMap(
     if (halfHeight - Math.abs(y) > band) continue;
     for (let column = 0; column < columns; column++) {
       const x = ((column + 0.5) / columns) * width - halfWidth;
-      const depth = -distance(x, y, halfWidth, halfHeight, corner);
+      edgeOf(x, y, halfWidth, halfHeight, corner, exponent, at);
+      const depth = -at.distance;
       if (depth < -half || depth > GLOW_REACH) continue;
       // How far the nearest edge's outward normal points up or down: 1 where
       // the edge lies flat, under the light, and 0 where it stands upright.
-      const qx = Math.abs(x) - halfWidth + corner;
-      const qy = Math.abs(y) - halfHeight + corner;
-      const facing = qx > 0 && qy > 0 ? qy / Math.hypot(qx, qy) : qx > qy ? 0 : 1;
+      const facing = at.y;
       if (facing <= 0) continue;
       const inside = Math.max(0, depth);
       const along = inside / RIM_WIDTH;
@@ -181,7 +190,7 @@ let palette: CanvasRenderingContext2D | null | undefined;
 // The rim's picture for a shape, as a data URL: drawn once, and kept for the
 // next glass of that shape.
 function rimPicture(shape: Shape, shine: number, edge: Colour | null, density: number): string | undefined {
-  const key = [shape.width, shape.height, shape.radius, shine, edge ?? "along", density].join("|");
+  const key = [shape.width, shape.height, shape.radius, shape.exponent ?? 2, shine, edge ?? "along", density].join("|");
   let url = rims.get(key);
   if (!url) {
     const { columns, rows, data } = edge ? rimMap(shape, shine, density, edge) : alongRimMap(shape, shine, density);
@@ -217,7 +226,7 @@ function slicedRim(shape: Shape, shine: number, edge: Colour | null, density: nu
   const wide = shape.width > most;
   const tall = shape.height > most;
   if (!wide && !tall) return rimPicture(shape, shine, edge, density);
-  const tile = { width: wide ? Math.ceil(most) : shape.width, height: tall ? Math.ceil(most) : shape.height, radius: corner };
+  const tile = { ...shape, width: wide ? Math.ceil(most) : shape.width, height: tall ? Math.ceil(most) : shape.height, radius: corner };
   const picture = rimPicture(tile, shine, edge, density);
   if (!picture) return;
   // Along each axis: where each piece lies on the glass and its length, and where it starts on the tile and its length there.
@@ -645,7 +654,9 @@ function onMoved(still: () => void): () => void {
 }
 
 // Marked content coming, going, or being marked: told once a frame, however
-// much of the page changed. And changing size, which may bring it under glass
+// much of the page changed. So is the bending being turned off or on (see
+// flat, in lens.ts), which changes what glass has behind it to bend: nothing,
+// or what's there. And changing size, which may bring it under glass
 // that had none of it: told once it has stopped, as a page being resized
 // changes the size of all of it on every frame.
 const finders = new Set<() => void>();
@@ -693,7 +704,7 @@ export function onBackdropChange(found: () => void): () => void {
         tell();
       });
     });
-    watcher.observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: [MARK] });
+    watcher.observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: [MARK, REFRACTION] });
     sizes = new ResizeObserver(() => {
       let changed = false;
       for (const [content, was] of sized) {
@@ -814,10 +825,11 @@ const VAST = 80_000;
  *
  * The glass reads its settings (--lg-glass-bend, --lg-glass-dispersion,
  * --lg-rim-shine) when it fits, and again each time it renders, so settings
- * set from React, on it or above it, take effect at once.
+ * set from Vue, on it or above it, take effect at once.
  *
  * Plain glass with `bendsBackdrop` false only frosts what's behind it, as
- * glass too large to bend does (see VAST).
+ * glass too large to bend does (see VAST), and as any glass does under
+ * `data-glisse-refraction="off"` (see flat, in lens.ts).
  */
 /**
  * The glass this stands on, if it's inside one. Glass on glass has the glass under it behind it, not the page: it's
@@ -849,16 +861,20 @@ export function useRefraction(
     const selecting = toValue(selection);
     const bends = toValue(bendsBackdrop);
 
-    if (selecting) fitSelection(element, bends && refractsBackdrop());
-    else {
-      element.toggleAttribute("data-within", !!glassUnder(element));
-      paintRim(element);
-    }
-
     if (selecting) {
-      cleanup = refractSelection(element, bends);
+      fitSelection(element, bends && refractsBackdrop());
+      const stop = refractSelection(element, bends);
+      // Fitted again after each render, as plain glass is: its corners may have been given another shape.
+      refit.current = () => fitSelection(element, bends && refractsBackdrop());
+      cleanup = () => {
+        refit.current = null;
+        stop();
+      };
       return;
     }
+
+    element.toggleAttribute("data-within", !!glassUnder(element));
+    paintRim(element);
 
     let across = 0;
     let down = 0;
@@ -870,7 +886,7 @@ export function useRefraction(
             element,
             () => {
               paintRim(element);
-              if (bends && refractsBackdrop() && whole.offsetWidth * whole.offsetHeight <= VAST) {
+              if (bends && !flat(element) && refractsBackdrop() && whole.offsetWidth * whole.offsetHeight <= VAST) {
                 fitBackdropLens(element, GLASS, whole);
                 across = whole.offsetWidth;
                 down = whole.offsetHeight;
@@ -892,7 +908,9 @@ export function useRefraction(
             whole !== element,
           );
     const behind = () =>
-      bends && !element.hasAttribute("data-within") && !element.closest("dialog[data-over]") ? findBackdrop(element) : null;
+      bends && !flat(element) && !element.hasAttribute("data-within") && !element.closest("dialog[data-over]")
+        ? findBackdrop(element)
+        : null;
     let source: HTMLElement | null = null;
     let left: HTMLElement | null = null;
     let fitting = NONE;
@@ -912,7 +930,7 @@ export function useRefraction(
     const hold = (next: HTMLElement | null) => {
       if (source) grown.unobserve(source);
       left = next ? null : (source ?? left);
-      if (!left?.isConnected) left = null;
+      if (!left?.isConnected || flat(element)) left = null;
       source = next;
       if (source) grown.observe(source);
       stood = [];
@@ -952,7 +970,14 @@ export function useRefraction(
     refit.current = () => fitting.refit();
     grown.observe(element);
     const stopWatching = onThemeChange(() => paintRim(element, false, true));
-    const stopFinding = onBackdropChange(find);
+    // Turned flat, or back, it's fitted again even with nothing marked behind it: its own backdrop is what it bent.
+    let level = flat(element);
+    const stopFinding = onBackdropChange(() => {
+      find();
+      if (level === flat(element)) return;
+      level = !level;
+      fitting.refit();
+    });
     cleanup = () => {
       refit.current = null;
       grown.disconnect();
@@ -997,11 +1022,27 @@ export function useRefraction(
 
 const SELECTION_PROPERTIES = ["--lg-filter", "--lg-rim", "--lg-rim-bright"];
 
+/**
+ * Keeps a lifted selection's rims, and with `bendsBackdrop` its bend of what's
+ * behind it, fitted to it as it grows. Returns a function that stops.
+ */
 export function refractSelection(element: HTMLElement, bendsBackdrop: boolean): () => void {
   const properties = bendsBackdrop ? SELECTION_PROPERTIES : SELECTION_PROPERTIES.filter((name) => name !== "--lg-filter");
   const fit = () => fitSelection(element, bendsBackdrop && refractsBackdrop());
   // Its rims are fitted as it's first laid out, as plain glass's is painted: it isn't seen without them.
-  return refitting(element, fit, properties, () => element.style.getPropertyValue("--lg-rim") || fit()).stop;
+  const fitting = refitting(element, fit, properties, () => element.style.getPropertyValue("--lg-rim") || fit());
+  if (!bendsBackdrop) return fitting.stop;
+  // Turned flat, or back, it's fitted again: what it bends with is taken from it, or given back.
+  let level = flat(element);
+  const stopWatching = onBackdropChange(() => {
+    if (level === flat(element)) return;
+    level = !level;
+    fitting.refit();
+  });
+  return () => {
+    stopWatching();
+    fitting.stop();
+  };
 }
 
 interface Selection {
@@ -1027,7 +1068,7 @@ function profile(bezel: number, thickness: number): { samples: Float32Array; max
   return { samples, maximum };
 }
 
-function selectionMaps(width: number, height: number, radius: number) {
+function selectionMaps({ width, height, radius, exponent = 2 }: Shape) {
   const density = Math.min(devicePixelRatio || 1, 2);
   const bezel = clamp(Math.min(width, height) * 0.12, 4, 10);
   const thickness = clamp(Math.min(width, height) * 0.2, 8, 24);
@@ -1040,19 +1081,17 @@ function selectionMaps(width: number, height: number, radius: number) {
   const field = context.createImageData(canvas.width, canvas.height);
   const shine = context.createImageData(canvas.width, canvas.height);
   const bright = context.createImageData(canvas.width, canvas.height);
+  const at: Edge = { distance: 0, x: 0, y: 0 };
 
   for (let y = 0; y < canvas.height; y++) {
     for (let x = 0; x < canvas.width; x++) {
       const px = ((x + 0.5) * width) / canvas.width - width / 2;
       const py = ((y + 0.5) * height) / canvas.height - height / 2;
-      const qx = Math.abs(px) - (width / 2 - radius);
-      const qy = Math.abs(py) - (height / 2 - radius);
-      const ox = Math.max(qx, 0);
-      const oy = Math.max(qy, 0);
-      const length = Math.hypot(ox, oy);
-      const distance = radius - (length + Math.min(Math.max(qx, qy), 0));
-      const nx = length > 0 ? (ox / length) * Math.sign(px) : qx > qy ? Math.sign(px) : 0;
-      const ny = length > 0 ? (oy / length) * Math.sign(py) : qx > qy ? 0 : Math.sign(py);
+      // How far in from the edge, and the way the edge faces there.
+      edgeOf(px, py, width / 2, height / 2, radius, exponent, at);
+      const distance = -at.distance;
+      const nx = at.x * Math.sign(px);
+      const ny = at.y * Math.sign(py);
 
       let shift = 0;
       if (distance >= 0 && distance < bezel) {
@@ -1108,12 +1147,13 @@ function selectionMaps(width: number, height: number, radius: number) {
 
 // The filter only bends the rim. The rim highlight is applied in CSS, which
 // Chromium positions correctly when it repaints part of the glass.
-function selectionLens(width: number, height: number, radius: number): Selection {
-  const key = [width, height, radius].join("-");
+function selectionLens(shape: Shape): Selection {
+  const { width, height } = shape;
+  const key = [width, height, shape.radius, shape.exponent ?? 2].join("-");
   const cached = selections.get(key);
   if (cached) return cached;
 
-  const { displacement, highlight, brightHighlight, scale } = selectionMaps(width, height, radius);
+  const { displacement, highlight, brightHighlight, scale } = selectionMaps(shape);
   const id = `glisse-selection-${selections.size}`;
   const box = { x: 0, y: 0, width, height };
   const filter = svg("filter", {
@@ -1154,17 +1194,11 @@ function selectionLens(width: number, height: number, radius: number): Selection
 }
 
 function fitSelection(element: HTMLElement, filtered: boolean): void {
-  const width = element.offsetWidth;
-  const height = element.offsetHeight;
-  if (!width || !height) return;
-  const corner = getComputedStyle(element).borderTopLeftRadius;
-  const radius = Math.min(
-    width / 2,
-    height / 2,
-    corner.endsWith("%") ? (Math.min(width, height) * parseFloat(corner)) / 100 : parseFloat(corner),
-  );
-  const { filter, rim, brightRim } = selectionLens(width, height, radius);
-  if (filtered) element.style.setProperty("--lg-filter", filter);
+  const shape = shapeOf(element);
+  if (!shape) return;
+  const { filter, rim, brightRim } = selectionLens(shape);
+  if (filtered && flat(element)) element.style.removeProperty("--lg-filter");
+  else if (filtered) element.style.setProperty("--lg-filter", filter);
   element.style.setProperty("--lg-rim", rim);
   element.style.setProperty("--lg-rim-bright", brightRim);
 }

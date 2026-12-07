@@ -45,7 +45,7 @@ const wifi = ref(true);
 />
 ```
 
-Glass needs something behind it. Mark that content with `data-glisse-backdrop`. Theme with the `--lg-*` custom properties from the original project (`--lg-fill`, `--lg-glass`, `--lg-blur`, and the rest). Force appearance with `data-theme="light"` or `data-theme="dark"` on an ancestor.
+Glass needs something behind it. Mark that content with `data-glisse-backdrop`. Theme with the `--lg-*` custom properties from the original project (`--lg-fill`, `--lg-glass`, `--lg-blur`, and the rest). `--lg-corner-shape` follows CSS `corner-shape` (`squircle`, or another superellipse), and the rim and the bend follow that edge. `--lg-press-stretch: none` keeps pressed glass its shape and place under a drag. `--lg-off` sets a switch's track when it is off. `data-glisse-refraction="off"` on the glass or an ancestor turns the bend off and leaves the rim; `"on"`, or removing the attribute, turns the bend back on. Force appearance with `data-theme="light"` or `data-theme="dark"` on an ancestor.
 
 ## How the API differs from React Glisse
 
@@ -74,6 +74,8 @@ npm run dev
 ```
 
 `npm run dev` serves the docs against this repo’s source. `#/compare` renders this port beside the original React package. That package is a dev dependency of this repo and is not published with `glisse-vue`.
+
+This port last synced upstream glisse@1.0.2 plus commits through `91ea5e93786588b57c952ba28add1a4192caecc0` (2026-12-01).
 
 ## License
 
