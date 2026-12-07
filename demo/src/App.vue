@@ -165,7 +165,7 @@ onUnmounted(() => unmountOriginal?.());
           Styles, springs, and filters are the original ones.
         </p>
         <p v-else>
-          Left is this Vue port. Right is the published React package <code>glisse@1.0.1</code>, over the same wallpaper.
+          Left is this Vue port. Right is the published React package <code>glisse@1.0.2</code>, over the same wallpaper.
           Drag, toggle, and open each side on its own.
         </p>
       </header>
@@ -173,7 +173,7 @@ onUnmounted(() => unmountOriginal?.());
       <template v-if="page === 'docs'">
         <section id="glass" class="section">
           <h2>Glass</h2>
-          <p class="note">A lens over a picture. Drag it. Depth, bend, dispersion, and zoom are the same custom properties as the original.</p>
+          <p class="note">A lens over a picture. Drag it. Depth, bend, dispersion, and zoom are the same custom properties as the original. <code>--lg-corner-shape</code> follows the corner, and <code>data-glisse-refraction="off"</code> leaves the rim and skips the bend.</p>
           <figure class="preview">
             <div class="preview-bar">
               <span>{{ wallpapers.find((item) => item.id === paper)?.title }}</span>
@@ -203,6 +203,24 @@ onUnmounted(() => unmountOriginal?.());
                   <strong>Default</strong>
                   <div class="card-copy">For controls</div>
                 </Glass>
+              </div>
+            </div>
+          </figure>
+          <figure class="preview">
+            <div class="preview-bar"><span>Squircle corners, a still press, and flat glass</span></div>
+            <div class="preview-stage" data-theme="dark">
+              <img class="backdrop" data-glisse-backdrop alt="" :src="src" />
+              <div class="preview-content">
+                <Glass interactive style="border-radius: 28px; padding: 14px 16px; width: 160px; --lg-corner-shape: squircle">
+                  <strong>Squircle</strong>
+                  <div class="card-copy">corner-shape</div>
+                </Glass>
+                <Glass data-glisse-refraction="off" style="border-radius: 22px; padding: 14px 16px; width: 160px">
+                  <strong>Flat</strong>
+                  <div class="card-copy">Rim, no bend</div>
+                </Glass>
+                <Button style="--lg-press-stretch: none">Still</Button>
+                <Switch v-model:checked="wifi" aria-label="Wi-Fi" style="--lg-off: #8e8e93" />
               </div>
             </div>
           </figure>
@@ -356,6 +374,12 @@ onUnmounted(() => unmountOriginal?.());
                     <Button variant="filled">Save</Button>
                     <Button destructive>Delete</Button>
                     <Switch v-model:checked="wifi" aria-label="Wi-Fi" />
+                  </div>
+                  <div class="row">
+                    <Glass style="border-radius: 28px; padding: 14px 16px; width: 148px; --lg-corner-shape: squircle"><strong>Squircle</strong></Glass>
+                    <Glass data-glisse-refraction="off" style="border-radius: 22px; padding: 14px 16px; width: 148px"><strong>Flat</strong></Glass>
+                    <Button style="--lg-press-stretch: none">Still</Button>
+                    <Switch v-model:checked="wifi" aria-label="Off colour" style="--lg-off: #8e8e93" />
                   </div>
                   <Slider v-model:value="volume" aria-label="Volume" />
                   <SegmentedControl v-model:value="range" aria-label="Range" :items="[{ value: 'day', label: 'Day' }, { value: 'week', label: 'Week' }, { value: 'month', label: 'Month' }]" />

@@ -41,6 +41,12 @@ function Original() {
       createElement(Button, { destructive: true }, "Delete"),
       createElement(Switch, { "aria-label": "Wi-Fi", checked: on, onCheckedChange: setOn }),
     ),
+    createElement("div", { className: "pair-row" },
+      createElement(Glass, { style: { ...card, borderRadius: 28, "--lg-corner-shape": "squircle" } as CSSProperties }, createElement("strong", null, "Squircle")),
+      createElement("div", { "data-glisse-refraction": "off", style: { display: "contents" } }, createElement(Glass, { style: card }, createElement("strong", null, "Flat"))),
+      createElement(Button, { style: { "--lg-press-stretch": "none" } as CSSProperties }, "Still"),
+      createElement(Switch, { "aria-label": "Off colour", checked: on, onCheckedChange: setOn, style: { "--lg-off": "#8e8e93" } as CSSProperties }),
+    ),
     createElement(Slider, { "aria-label": "Volume", value: volume, onValueChange: setVolume }),
     createElement(SegmentedControl, {
       "aria-label": "Range",

@@ -1,6 +1,6 @@
 import { defineComponent, onMounted, onScopeDispose, ref, watch, watchEffect } from "vue";
 
-import { mergeClass, restAttrs } from "../internal/attrs";
+import { mergeClass, mergeStyle, restAttrs } from "../internal/attrs";
 import { useControllable } from "../internal/controllable";
 import { held } from "../internal/hold";
 import { boxUnits, createLens, liftAhead, quiet, understudy, unseen, type LensOptions } from "../internal/lens";
@@ -259,6 +259,7 @@ export const Switch = defineComponent({
         aria-checked={checked.value}
         disabled={props.disabled || undefined}
         class={mergeClass(attrs, "lg-switch")}
+        style={mergeStyle(attrs)}
       >
         <span ref={bedRef} class="lg-switch-bed" aria-hidden="true">
           <span ref={trackRef} class="lg-switch-track">

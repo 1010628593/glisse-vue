@@ -175,6 +175,22 @@
   }
 }
 
+/* Corners */
+
+/* Corners are round unless --lg-corner-shape says otherwise: squircle, or
+   whatever else CSS's corner-shape takes. That property isn't handed down as
+   a custom one is, so everything of this library's takes its shape from the
+   one that is, and a control's parts are shaped as it is. The glass's rim,
+   its light and its bend follow whatever shape that comes to (see lens.ts).
+   Chrome and Edge shape corners from 139, and Safari from 27.3; elsewhere
+   they stay round. The selector weighs nothing, so a corner-shape set on any
+   one thing wins. */
+:where([class^="lg-"], [class*=" lg-"], .lg-input-trailing kbd, .lg-radio input, .lg-stepper button, .lg-select select, .lg-spinner > span),
+:where([class^="lg-"], [class*=" lg-"])::before,
+:where([class^="lg-"], [class*=" lg-"])::after {
+  corner-shape: var(--lg-corner-shape, round);
+}
+
 /* Glass */
 
 .lg-glass {
@@ -1173,9 +1189,11 @@
   border-radius: 999px;
 }
 
+/* Off, the track is the page's grey unless --lg-off says otherwise; on, it's
+   --lg-on, which fades in over it. */
 .lg-switch-track {
   inset: 6px 12px;
-  background: var(--lg-track);
+  background: var(--lg-off, var(--lg-track));
 }
 
 .lg-switch-fill {
@@ -1722,7 +1740,7 @@
 }
 
 .lg-combobox-card[data-side="top"] > .lg-combobox-list {
-  transform-origin: 50% 100%;
+  transform-origin: 50% calc(100% + 6px);
 }
 
 .lg-combobox-card[data-phase="leaving"] {
@@ -1735,26 +1753,36 @@
   pointer-events: none;
 }
 
+/* What it lists scrolls within the card, clear of its corners: 6px in from
+   its top and its bottom, and 3px in from the side its scrollbar is on. A
+   scrollbar that ran the card's whole height would end outside the round of
+   its corners. An option the keys bring into view stops at the list's edge,
+   as far clear of the card's. */
 .lg-combobox-list {
   position: relative;
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
-  max-height: min(var(--lg-combobox-height, 264px), var(--lg-combobox-room, 264px));
-  padding: 6px;
-  /* An option the keys bring into view stops clear of the list's edge, by its padding. */
-  scroll-padding-block: 6px;
-  border-radius: inherit;
+  max-height: calc(min(var(--lg-combobox-height, 264px), var(--lg-combobox-room, 264px)) - 12px);
+  margin-block: 6px;
+  margin-inline-end: 3px;
+  padding-inline: 6px 3px;
+  border-radius: 14px;
   overflow-y: auto;
   overscroll-behavior: contain;
-  transform-origin: 50% 0;
+  /* Where scrollbars always show, a thumb on the glass: no track of the page's colour down the list. */
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, currentColor 30%, transparent) transparent;
+  /* The card's top, which its glass comes out of too. */
+  transform-origin: 50% -6px;
 }
 
 /* The lit option's plate, a menu's: as wide as an option whatever the
    list's width comes to. */
 .lg-combobox-list > .lg-menu-plate {
-  left: 6px;
-  width: calc(100% - 12px);
+  left: auto;
+  inset-inline-start: 6px;
+  width: calc(100% - 9px);
 }
 
 .lg-combobox-option {
